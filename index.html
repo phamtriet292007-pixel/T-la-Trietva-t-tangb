@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Món quà 8/3 đặc biệt</title>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #050002; }
+        canvas { display: block; position: absolute; top: 0; left: 0; z-index: 1; }
+        #title {
+            position: absolute; top: 15%; width: 100%; text-align: center;
+            color: #ff2d95; font-family: "Times New Roman", serif;
+            font-size: 3.5rem; font-weight: bold; pointer-events: none;
+            text-shadow: 0 0 20px rgba(255, 20, 147, 0.8);
+            z-index: 2;
+        }
+    </style>
+</head>
+<body>
+    <div id="title">HAPPY 8/3!</div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height, scrollY;
+        const hearts = [];
+        const particles = [];
+        const messages = [
+            "Chúc mừng ngày Quốc tế Phụ nữ 8/3!",
+            "Chúc bạn luôn rạng rỡ như những bông hoa,",
+            "Mạnh mẽ như những đóa hồng,",
+            "Và luôn nhận được thật nhiều yêu thương.",
+            "", 
+            "Chạm vào màn hình để bắn pháo hoa nhé!",
+        ];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            if(!scrollY) scrollY = height;
+        }
+
+        class Heart {
+            constructor() { this.reset(true); }
+            reset(firstTime = false) {
+                this.x = Math.random() * width;
+                this.y = firstTime ? Math.random() * height : -50;
+                this.size = Math.random() * 15 + 10;
+                this.speed = Math.random() * 2 + 1;
+                this.color = ['#FF1493', '#FF69B4', '#DC143C', '#FFC0CB'][Math.floor(Math.random() * 4)];
+                this.alpha = Math.random() * 0.4 + 0.6;
+            }
+            update() {
+                this.y += this.speed;
+                if (this.y > height + 50) this.reset();
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.beginPath();
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.alpha;
+                const scale = this.size / 15;
+                
+                // Vẽ trái tim bằng bezier curve để mượt hơn
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(-10 * scale, -10 * scale, -20 * scale, 10 * scale, 0, 20 * scale);
+                ctx.bezierCurveTo(20 * scale, 10 * scale, 10 * scale, -10 * scale, 0, 0);
+                
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Firework {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                const angle = Math.random() * Math.PI * 2;
+                const force = Math.random() * 8 + 2;
+                this.vx = Math.cos(angle) * force;
+                this.vy = Math.sin(angle) * force;
+                this.life = 1.0;
+                this.color = ['#FFD700', '#FFFFFF', '#FF1493', '#00FF00'][Math.floor(Math.random() * 4)];
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.2; // Gravity
+                this.life -= 0.02;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.life;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Tạo trái tim
+        for(let i=0; i<60; i++) hearts.push(new Heart());
+
+        function loop() {
+            // Xóa màn hình bằng màu tối đặc để làm nổi bật trái tim
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#050002';
+            ctx.fillRect(0, 0, width, height);
+
+            // Vẽ trái tim
+            hearts.forEach(h => {
+                h.update();
+                h.draw();
+            });
+
+            // Vẽ pháo hoa
+            for(let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if(particles[i].life <= 0) particles.splice(i, 1);
+            }
+
+            // Vẽ lời chúc
+            ctx.globalAlpha = 1;
+            ctx.font = "italic 22px 'Times New Roman'";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#f0e6e6";
+            
+            scrollY -= 0.7;
+            if(scrollY < -400) scrollY = height;
+
+            messages.forEach((text, i) => {
+                let y = scrollY + (i * 45);
+                if(y > 250 && y < height + 50) {
+                    if(text.includes("From Triết")) ctx.fillStyle = "#FFD700";
+                    else ctx.fillStyle = "#f0e6e6";
+                    ctx.fillText(text, width/2, y);
+                }
+            });
+
+            requestAnimationFrame(loop);
+        }
+
+        window.addEventListener('mousedown', e => {
+            for(let i=0; i<40; i++) particles.push(new Firework(e.clientX, e.clientY));
+        });
+
+        window.addEventListener('touchstart', e => {
+            const t = e.touches[0];
+            for(let i=0; i<40; i++) particles.push(new Firework(t.clientX, t.clientY));
+        });
+
+        window.addEventListener('resize', resize);
+        resize();
+        loop();
+    </script>
+</body>
+</html>
